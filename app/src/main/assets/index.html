@@ -129,7 +129,7 @@ cv.onpointerdown=e=>{const p=point(e);cv.setPointerCapture(e.pointerId);drag={p,
 cv.onpointermove=e=>{if(!drag)return;const p=point(e),l=L[sel];l.x=Math.max(0,Math.min(W,drag.x+p.x-drag.p.x));l.y=Math.max(0,Math.min(H,drag.y+p.y-drag.p.y));$('range-x').value=l.x;$('range-y').value=l.y;$('val-x').textContent=Math.round(l.x);$('val-y').textContent=Math.round(l.y);redraw()};
 cv.onpointerup=()=>{drag=null};cv.onpointercancel=()=>{drag=null;redraw()};
 $('delLayer').onclick=()=>{if(L.length<=1){L=DEF().slice(0,1);sel=0}else{L.splice(sel,1);sel=Math.max(0,sel-1)}lay();ctls();redraw();toast('Layer dihapus')};
-$('bgc').oninput=redraw;$('resetLayout').onclick=()=>{L=DEF();sel=0;cropMode=false;cropRect=null;lay();ctls();redraw();toast('Tata letak direset')};
+$('bgc').oninput=redraw;$('resetLayout').onclick=()=>{L=DEF();sel=0;lay();ctls();redraw();toast('Tata letak direset')};
 
 //ROOT
 const DIR='/sdcard/BootLogoStudio',BY='/dev/block/by-name/';
@@ -150,7 +150,7 @@ const pBtn=()=>{const s=$('pt');s.innerHTML='';parts.forEach(n=>{const b=documen
 (async()=>{const r=await sh('id -u'),ok=r.code===0&&r.out==='0';$('rt').textContent=ok?'Akses root aktif':'Root tidak tersedia. Izinkan akses root untuk aplikasi ini, lalu buka ulang.';if(!ok)return;
  parts=(await sh('ls '+BY+' | grep -E "^logo(_[ab])?$"')).out.split('\n').filter(Boolean);const sl=(await sh('getprop ro.boot.slot_suffix')).out;
  part=parts.includes('logo'+sl)?'logo'+sl:parts[0]||'';pBtn();$('bk').disabled=!part;if(!part)$('rt').textContent='Partisi logo tidak ditemukan';
- parts.forEach(n=>{const b=document.createElement('button');b.className='btn';b.disabled=true;b.textContent='Flash ke '+n;b.onclick=()=>flash(n,b);$('fl').append(b)})})();
+})();
 $('bk').onclick=async()=>{const n=part;$('bk').disabled=true;try{
  const ts=new Date().toISOString().replace(/\D/g,'').slice(0,14),f=DIR+'/'+n+'_backup_'+ts+'.img';
  const r=await sh('mkdir -p '+DIR+' && dd if='+BY+n+' of='+f+' bs=1048576 2>/dev/null && sync && md5sum '+BY+n+' '+f);

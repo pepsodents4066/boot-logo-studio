@@ -101,7 +101,7 @@ let L=DEF();
 const toast=m=>{const s=$('sn');s.textContent=m;s.className='s';clearTimeout(toast.h);toast.h=setTimeout(()=>s.className='',3200)};
 function tab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['b','e','r'].forEach(i=>$(i).hidden=i!==t)}
 $('tabs').onclick=e=>{if(e.target.dataset.t)tab(e.target.dataset.t)};
-function draw(x,guide){x.fillStyle=$('bgc').value;x.fillRect(0,0,W,H);if(baseOn&&baseC)x.drawImage(baseC,0,0);x.imageSmoothingQuality='high';
+function draw(x,guide,forceReference=false){x.fillStyle=$('bgc').value;x.fillRect(0,0,W,H);if(baseC&&(baseOn||forceReference))x.drawImage(baseC,0,0);x.imageSmoothingQuality='high';
  L.forEach((l,i)=>{let w,h;if(l.k==='i'){if(!l.src)return;w=l.s;h=l.s*l.src.height/l.src.width;x.drawImage(l.src,l.x-w/2,l.y-h/2,w,h)}
  else{if(!l.t)return;x.font=(l.b?700:400)+' '+l.s+'px Roboto,sans-serif';x.fillStyle=l.col;x.textAlign='center';x.textBaseline='middle';x.fillText(l.t,l.x,l.y);w=x.measureText(l.t).width;h=l.s*1.2}
  if(guide&&i===sel){x.save();x.strokeStyle='#00e5ff';x.lineWidth=3;x.setLineDash([12,8]);x.strokeRect(l.x-w/2,l.y-h/2,w,h);x.restore()}}if(guide&&cropRect){x.save();x.strokeStyle='#ffb74d';x.lineWidth=4;x.setLineDash([10,7]);x.strokeRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);x.restore()}}
@@ -175,7 +175,7 @@ const fb=()=>document.querySelectorAll('#fl .btn').forEach(b=>b.disabled=false);
 $('rp').onclick=()=>{if(!P){tab('b');return toast('Muat logo.img dulu')}
  const idx=[...new Set($('ix').value.split(/[ ,]+/).filter(Boolean).map(Number))];
  if(!idx.length||idx.some(i=>!Number.isInteger(i)||!P.imgs[i]||P.imgs[i].length!==W*H*4))return toast('Indeks harus gambar layar penuh 720×1612');
- try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');draw(x,false);const px=x.getImageData(0,0,W,H).data,raw=new Uint8Array(W*H*4);
+ try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');draw(x,false,true);const px=x.getImageData(0,0,W,H).data,raw=new Uint8Array(W*H*4);
   for(let i=0;i<W*H;i++){raw[i*4]=px[i*4+2];raw[i*4+1]=px[i*4+1];raw[i*4+2]=px[i*4];raw[i*4+3]=255}
   const imgs=P.imgs.slice();idx.forEach(i=>imgs[i]=raw);const{out,blobLen}=build(P,imgs);R=out;
   const q=parse(out),d=q.imgs[idx[0]],o=new Uint8ClampedArray(W*H*4);for(let i=0;i<W*H;i++){o[i*4]=d[i*4+2];o[i*4+1]=d[i*4+1];o[i*4+2]=d[i*4];o[i*4+3]=255}

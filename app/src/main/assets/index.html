@@ -51,17 +51,15 @@ footer{text-align:center;color:var(--mut);padding:18px 16px 28px;font-size:13px}
  <p>Backup disalin dengan root ke <code>/sdcard/BootLogoStudio/</code>, dicek dengan md5, lalu dimuat ke editor.</p></div>
 </section>
 <section id="e" hidden>
- <div class="card"><h2>Tata letak</h2>
+ <div class="card"><h2>Preview desain</h2>
  <canvas id="cv" class="cv" width="720" height="1612"></canvas>
  <div class="row"><button class="btn t" id="imp">Muat backup IMG</button><input type="file" id="backupFile" accept=".img,application/octet-stream" hidden></div>
  <p>Pilih file backup logo.img dari penyimpanan. File yang diimpor bisa diedit dan direpack untuk pratinjau.</p>
- <div class="sw" id="bsw" hidden><span>Tampilkan background asli sebagai referensi</span><input type="checkbox" id="bs" checked></div>
- <div class="row"><button class="btn t" id="cropBtn" disabled>Seleksi area logo dari background</button><button class="btn t" id="delLayer" disabled>Hapus isi layer</button></div>
- <p id="cropHint">Muat backup, pilih layer gambar, lalu seleksi area logo pada preview dengan menarik kotak.</p>
- <div class="seg" id="lay"></div>
- <div id="ctl"></div>
- <div class="sw"><span>Warna latar</span><input type="color" id="bgc" value="#000000"></div>
- <div class="row"><button class="btn t" id="resetLayout">Reset tata letak</button></div></div>
+ <div class="seg" id="lay"></div></div>
+ <div class="card"><h2>Kontrol layer</h2><div id="ctl"></div>
+ <div class="row"><button class="btn t" id="delLayer">Hapus layer terpilih</button><button class="btn t" id="resetLayout">Reset layer</button></div></div>
+ <div class="card"><h2>Warna background</h2><p>Warna dasar hasil desain, terpisah dari kontrol layer.</p>
+ <div class="sw"><span>Warna latar</span><input type="color" id="bgc" value="#000000"></div></div>
  <div class="card"><h2>Repack</h2>
  <label for="ix">Indeks gambar yang diganti</label><input type="text" id="ix" value="0, 38" inputmode="numeric">
  <p>Pada itel P55 5G, logo itel ada di gambar 0 dan 38.</p>
@@ -71,8 +69,8 @@ footer{text-align:center;color:var(--mut);padding:18px 16px 28px;font-size:13px}
  <div class="card"><h2>Pratinjau hasil repack</h2>
  <canvas id="pv" class="cv" width="720" height="1612"></canvas>
  <dl id="st"><dt>Status</dt><dd>Belum ada hasil repack</dd></dl>
- <div class="row" id="fl"></div>
- <p>Flash butuh backup partisi yang sama pada sesi ini. Setelah flash, isi partisi diverifikasi dengan md5. Reboot untuk melihat logo baru.</p></div>
+ <div class="row"><button class="btn" id="saveImg" disabled>Simpan IMG sekarang</button></div>
+ <p>Simpan file IMG melalui pemilih lokasi penyimpanan Android.</p></div>
 </section>
 </main>
 <footer>© 2026 peps</footer>
@@ -101,10 +99,10 @@ let L=DEF();
 const toast=m=>{const s=$('sn');s.textContent=m;s.className='s';clearTimeout(toast.h);toast.h=setTimeout(()=>s.className='',3200)};
 function tab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['b','e','r'].forEach(i=>$(i).hidden=i!==t)}
 $('tabs').onclick=e=>{if(e.target.dataset.t)tab(e.target.dataset.t)};
-function draw(x,guide,forceReference=false){x.fillStyle=$('bgc').value;x.fillRect(0,0,W,H);if(baseC&&(baseOn||forceReference))x.drawImage(baseC,0,0);x.imageSmoothingQuality='high';
+function draw(x,guide){x.fillStyle=$('bgc').value;x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';
  L.forEach((l,i)=>{let w,h;if(l.k==='i'){if(!l.src)return;w=l.s;h=l.s*l.src.height/l.src.width;x.drawImage(l.src,l.x-w/2,l.y-h/2,w,h)}
  else{if(!l.t)return;x.font=(l.b?700:400)+' '+l.s+'px Roboto,sans-serif';x.fillStyle=l.col;x.textAlign='center';x.textBaseline='middle';x.fillText(l.t,l.x,l.y);w=x.measureText(l.t).width;h=l.s*1.2}
- if(guide&&i===sel){x.save();x.strokeStyle='#00e5ff';x.lineWidth=3;x.setLineDash([12,8]);x.strokeRect(l.x-w/2,l.y-h/2,w,h);x.restore()}});if(guide&&cropRect){x.save();x.strokeStyle='#ffb74d';x.lineWidth=4;x.setLineDash([10,7]);x.strokeRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);x.restore()}}
+ if(guide&&i===sel){x.save();x.strokeStyle='#00e5ff';x.lineWidth=3;x.setLineDash([12,8]);x.strokeRect(l.x-w/2,l.y-h/2,w,h);x.restore()}});}
 const redraw=()=>draw($('cv').getContext('2d'),true);
 function keyOut(c){const x=c.getContext('2d'),w=c.width,h=c.height,d=x.getImageData(0,0,w,h),a=d.data,m=new Uint8Array(w*h),st=[];
  const ok=i=>{const r=a[i*4],g=a[i*4+1],b=a[i*4+2],n=Math.min(r,g,b);return n>=205&&Math.max(r,g,b)-n<=12};
@@ -125,14 +123,12 @@ function ctls(){const l=L[sel],c=$('ctl');c.innerHTML='';const add=h=>c.insertAd
   $('ky').onchange=e=>{l.key=e.target.checked;proc(l);redraw()};$('tn').onchange=e=>{l.tint=e.target.checked;proc(l);redraw()};$('tcc').oninput=e=>{l.tc=e.target.value;if(l.tint){proc(l);redraw()}}}
  else{$('tx').value=l.t;$('tx').oninput=e=>{l.t=e.target.value;redraw()};$('bd').onchange=e=>{l.b=e.target.checked;redraw()};$('tc').oninput=e=>{l.col=e.target.value;redraw()}}}
 function lay(){const s=$('lay');s.innerHTML='';L.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l.n;b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{sel=i;lay();ctls();redraw()};s.append(b)})}
-let baseC=null,baseOn=false,drag=null,cropMode=false,cropStart=null,cropRect=null;const cv=$('cv');
+let drag=null;const cv=$('cv');
 function point(e){const r=cv.getBoundingClientRect();return{x:Math.max(0,Math.min(W,(e.clientX-r.left)*W/r.width)),y:Math.max(0,Math.min(H,(e.clientY-r.top)*H/r.height))}}
-function finishCrop(){if(!cropRect||!baseC)return;const r=cropRect,x=Math.max(0,Math.floor(Math.min(r.x,r.x+r.w))),y=Math.max(0,Math.floor(Math.min(r.y,r.y+r.h))),w=Math.min(W-x,Math.ceil(Math.abs(r.w))),h=Math.min(H-y,Math.ceil(Math.abs(r.h)));cropRect=null;cropMode=false;$('cropBtn').textContent='Seleksi area logo dari background';if(w<8||h<8){redraw();return toast('Area seleksi terlalu kecil')}const l=L[sel];if(!l||l.k!=='i'){redraw();return toast('Pilih layer gambar terlebih dahulu')}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(baseC,x,y,w,h,0,0,w,h);l.o=c;l.key=true;l.tint=false;proc(l);lay();ctls();redraw();toast('Area berhasil diekstrak ke '+l.n)}
-cv.onpointerdown=e=>{const p=point(e);cv.setPointerCapture(e.pointerId);if(cropMode){cropStart=p;cropRect={x:p.x,y:p.y,w:0,h:0};redraw();return}drag={p,x:L[sel].x,y:L[sel].y}};
-cv.onpointermove=e=>{if(cropMode&&cropStart){const p=point(e);cropRect={x:cropStart.x,y:cropStart.y,w:p.x-cropStart.x,h:p.y-cropStart.y};redraw();return}if(!drag)return;const p=point(e),l=L[sel];l.x=Math.max(0,Math.min(W,drag.x+p.x-drag.p.x));l.y=Math.max(0,Math.min(H,drag.y+p.y-drag.p.y));$('range-x').value=l.x;$('range-y').value=l.y;$('val-x').textContent=Math.round(l.x);$('val-y').textContent=Math.round(l.y);redraw()};
-cv.onpointerup=()=>{if(cropMode&&cropStart){cropStart=null;finishCrop()}drag=null};cv.onpointercancel=()=>{cropStart=null;drag=null;cropRect=null;redraw()};
-$('cropBtn').onclick=()=>{if(!baseC)return toast('Muat backup IMG atau lakukan backup partisi terlebih dahulu');if(L[sel].k!=='i')return toast('Pilih layer gambar terlebih dahulu');cropMode=!cropMode;cropStart=null;cropRect=null;$('cropBtn').textContent=cropMode?'Batalkan seleksi area':'Seleksi area logo dari background';$('cropHint').textContent=cropMode?'Tarik kotak pada preview untuk mengambil area logo. Background referensi boleh disembunyikan, sumber crop tetap backup asli.':'Pilih layer gambar, lalu seleksi area logo pada preview.';redraw()};
-$('delLayer').onclick=()=>{if(L[sel].k==='i'){L[sel].o=null;L[sel].src=null;lay();ctls();redraw();toast('Isi layer dihapus')}};
+cv.onpointerdown=e=>{const p=point(e);cv.setPointerCapture(e.pointerId);drag={p,x:L[sel].x,y:L[sel].y}};
+cv.onpointermove=e=>{if(!drag)return;const p=point(e),l=L[sel];l.x=Math.max(0,Math.min(W,drag.x+p.x-drag.p.x));l.y=Math.max(0,Math.min(H,drag.y+p.y-drag.p.y));$('range-x').value=l.x;$('range-y').value=l.y;$('val-x').textContent=Math.round(l.x);$('val-y').textContent=Math.round(l.y);redraw()};
+cv.onpointerup=()=>{drag=null};cv.onpointercancel=()=>{drag=null;redraw()};
+$('delLayer').onclick=()=>{if(L.length<=1){L=DEF().slice(0,1);sel=0}else{L.splice(sel,1);sel=Math.max(0,sel-1)}lay();ctls();redraw();toast('Layer dihapus')};
 $('bgc').oninput=redraw;$('resetLayout').onclick=()=>{L=DEF();sel=0;cropMode=false;cropRect=null;lay();ctls();redraw();toast('Tata letak direset')};
 
 //ROOT
@@ -147,8 +143,8 @@ async function writeFile(f,u,prog){let r=await sh(': > '+f);if(r.code)throw Erro
 let parts=[],part='',bak={};
 function loadBase(){const i=P.imgs[0]&&P.imgs[0].length===W*H*4?0:P.imgs.findIndex(d=>d.length===W*H*4);if(i<0)throw Error('Backup tidak memiliki gambar layar penuh 720×1612');const d=P.imgs[i],o=new Uint8ClampedArray(W*H*4);
  for(let k=0;k<W*H;k++){o[k*4]=d[k*4+2];o[k*4+1]=d[k*4+1];o[k*4+2]=d[k*4];o[k*4+3]=255}
- baseC=document.createElement('canvas');baseC.width=W;baseC.height=H;baseC.getContext('2d').putImageData(new ImageData(o,W,H),0,0);baseOn=true;$('bs').checked=true;$('bsw').hidden=false;L=DEF();sel=0;lay();ctls();$('cropBtn').disabled=false;$('delLayer').disabled=false;redraw()}
-$('bs').onchange=e=>{baseOn=e.target.checked;redraw()};
+ const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(o,W,H),0,0);L=[{k:'i',n:'Logo saat ini',x:360,y:806,s:720,src:c,o:c,key:false,tint:false,tc:'#ffffff'}];sel=0;lay();ctls();redraw()}
+
 $('imp').onclick=()=>$('backupFile').click();$('backupFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const u=new Uint8Array(await f.arrayBuffer());P=parse(u);fileName=f.name;loadBase();$('info').innerHTML='<dt>File</dt><dd>'+f.name+'</dd><dt>Sumber</dt><dd>Backup IMG dari penyimpanan</dd><dt>Gambar</dt><dd>'+P.imgs.length+'</dd><dt>Status</dt><dd class="ok">Format berhasil dibaca</dd>';tab('e');toast('Backup IMG berhasil dimuat. Flash tetap memerlukan backup partisi terverifikasi pada sesi ini.')}catch(err){toast('Gagal memuat IMG: '+err.message)}e.target.value=''};
 const pBtn=()=>{const s=$('pt');s.innerHTML='';parts.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===part);b.onclick=()=>{part=n;pBtn()};s.append(b)})};
 (async()=>{const r=await sh('id -u'),ok=r.code===0&&r.out==='0';$('rt').textContent=ok?'Akses root aktif':'Root tidak tersedia. Izinkan akses root untuk aplikasi ini, lalu buka ulang.';if(!ok)return;
@@ -162,26 +158,18 @@ $('bk').onclick=async()=>{const n=part;$('bk').disabled=true;try{
  const u=await readFile(f);P=parse(u);bak[n]=f;const full=P.imgs.filter(d=>d.length===W*H*4).length;
  $('info').innerHTML='<dt>Partisi</dt><dd>'+n+'</dd><dt>Backup</dt><dd>'+f+'</dd><dt>Verifikasi</dt><dd class="ok">md5 cocok dengan partisi</dd><dt>Gambar</dt><dd>'+P.imgs.length+' ('+full+' layar penuh 720×1612)</dd><dt>Sertifikat</dt><dd>'+(tr(P.rest).length?'ada, dipertahankan':'tidak ada')+'</dd>';
  loadBase();tab('e');toast('Backup tersimpan. Background asli tersedia sebagai referensi dan bisa dicrop ke layer')}catch(e){toast(e.message)}$('bk').disabled=false};
-async function flash(n,b){if(!R)return;if(!bak[n]){tab('b');return toast('Backup '+n+' dulu sebelum flash')}
- if(!b.dataset.c){b.dataset.c=1;const t=b.textContent;b.textContent='Tekan lagi untuk flash';setTimeout(()=>{delete b.dataset.c;b.textContent=t},4000);return}
- const t='Flash ke '+n;b.disabled=true;delete b.dataset.c;
- try{const g=await sh('blockdev --getsize64 '+BY+n);if(g.code===0&&+g.out!==R.length)throw Error('Ukuran partisi ('+g.out+') tidak sama dengan file ('+R.length+')');
-  const f=DIR+'/logo_new.img';await writeFile(f,R,p=>{b.textContent=Math.round(p*100)+'%'});
-  const r=await sh('dd if='+f+' of='+BY+n+' bs=4096 conv=fsync 2>/dev/null && sync && dd if='+BY+n+' bs=1048576 2>/dev/null | md5sum && md5sum '+f);
-  const m=r.out.split('\n').map(l=>l.split(/\s+/)[0]);if(r.code||m.length<2||m[0]!==m[1])throw Error('Verifikasi gagal. Segera flash ulang backup '+bak[n]);
-  toast('Flash '+n+' berhasil. Reboot untuk melihat logo')}catch(e){toast(e.message)}b.textContent=t;b.disabled=false}
-const fb=()=>document.querySelectorAll('#fl .btn').forEach(b=>b.disabled=false);
-
 $('rp').onclick=()=>{if(!P){tab('b');return toast('Muat logo.img dulu')}
  const idx=[...new Set($('ix').value.split(/[ ,]+/).filter(Boolean).map(Number))];
  if(!idx.length||idx.some(i=>!Number.isInteger(i)||!P.imgs[i]||P.imgs[i].length!==W*H*4))return toast('Indeks harus gambar layar penuh 720×1612');
- try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');draw(x,false,true);const px=x.getImageData(0,0,W,H).data,raw=new Uint8Array(W*H*4);
+ try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');draw(x,false);const px=x.getImageData(0,0,W,H).data,raw=new Uint8Array(W*H*4);
   for(let i=0;i<W*H;i++){raw[i*4]=px[i*4+2];raw[i*4+1]=px[i*4+1];raw[i*4+2]=px[i*4];raw[i*4+3]=255}
   const imgs=P.imgs.slice();idx.forEach(i=>imgs[i]=raw);const{out,blobLen}=build(P,imgs);R=out;
   const q=parse(out),d=q.imgs[idx[0]],o=new Uint8ClampedArray(W*H*4);for(let i=0;i<W*H;i++){o[i*4]=d[i*4+2];o[i*4+1]=d[i*4+1];o[i*4+2]=d[i*4];o[i*4+3]=255}
   $('pv').getContext('2d').putImageData(new ImageData(o,W,H),0,0);
   const a=tr(P.rest),b=tr(q.rest),same=a.length===b.length&&a.every((v,i)=>v===b[i]);
   $('st').innerHTML='<dt>Gambar diganti</dt><dd>'+idx.join(', ')+'</dd><dt>Data gambar</dt><dd>'+(blobLen/1048576).toFixed(2)+' MB dari '+(out.length/1048576).toFixed(0)+' MB partisi</dd><dt>Sertifikat</dt><dd class="'+(same?'ok':'bad')+'">'+(same?'utuh':'berubah')+'</dd><dt>Verifikasi</dt><dd class="ok">dibongkar ulang, isi sesuai</dd>';
-  fb();tab('r');toast('Repack selesai')}catch(err){toast(err.message)}};
+  $('saveImg').disabled=false;tab('r');toast('Repack selesai')}catch(err){toast(err.message)}};
+$('saveImg').onclick=()=>{if(!R)return;const def=(fileName||'logo.img').replace(/[^a-zA-Z0-9._-]/g,'_');const typed=prompt('Nama file IMG:',def);if(!typed)return;const fn=typed.toLowerCase().endsWith('.img')?typed:typed+'.img';if(!confirm('Simpan sebagai "'+fn+'"?'))return;if(!confirm('Konfirmasi kedua: lanjut memilih lokasi penyimpanan?'))return;const cb='savecb'+Date.now();window[cb]=(ok,msg)=>{delete window[cb];if(!ok){toast(msg||'Gagal membuka pemilih file');return}saveChunks(fn)};Android.createSaveDocument(fn,cb)};
+async function saveChunks(fn){try{const cb='chunkcb'+Date.now();for(let o=0;o<R.length;o+=48000){const data=b64s(R.subarray(o,Math.min(R.length,o+48000)));await new Promise((resolve,reject)=>{window[cb]=(ok,msg)=>{if(ok)resolve();else reject(Error(msg||'Gagal menulis'))};Android.writeSaveChunk(data,cb)})}await new Promise((resolve,reject)=>{window[cb]=(ok,msg)=>{if(ok)resolve();else reject(Error(msg||'Gagal menyelesaikan file'))};Android.finishSave(cb)});toast('IMG berhasil disimpan: '+fn)}catch(e){toast('Penyimpanan gagal: '+e.message)}}
 lay();ctls();redraw();document.fonts&&document.fonts.ready.then(redraw);
 </script></body></html>

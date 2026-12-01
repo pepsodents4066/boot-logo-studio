@@ -38,7 +38,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}dt{colo
 #sn{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--on);color:var(--bg);padding:12px 20px;border-radius:8px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 #sn.s{opacity:1}
 footer{text-align:center;color:var(--mut);padding:18px 16px 28px;font-size:13px}
-</style></head><body>
+.editor-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.85fr);gap:14px;align-items:start}.editor-preview{position:sticky;top:12px;min-width:0}.editor-preview .cv{max-width:100%;width:auto;height:min(72vh,760px);max-height:760px}.editor-side{min-width:0}.layer-list{display:grid;gap:8px;margin:8px 0 0}.layer-item{display:flex;align-items:center;gap:8px;border:2px solid var(--sc);border-radius:14px;padding:7px 9px;background:transparent;color:var(--on);min-height:48px}.layer-item[aria-pressed=true]{border-color:var(--p);background:var(--pc);color:var(--opc)}.layer-name{flex:1;min-width:0;font-weight:500}.layer-remove{width:30px;height:30px;border:0;border-radius:50%;background:var(--er);color:white;font-size:21px;line-height:1;cursor:pointer}.float-size{position:sticky;bottom:10px;margin:8px auto 0;padding:10px 14px;background:var(--sf);border:1px solid var(--ol);border-radius:18px;box-shadow:0 4px 18px #0002;max-width:420px;z-index:2}.float-size label{margin:0 0 4px}@media(max-width:760px){main{padding:12px}.editor-grid{grid-template-columns:1fr}.editor-preview{position:relative;top:auto}.editor-preview .cv{height:min(58vh,620px);width:auto;max-width:100%}.float-size{position:sticky;bottom:8px}}</style></head><body>
 <header><h1>Boot logo studio</h1><p>Ganti logo boot langsung dari partisi dengan root</p></header>
 <nav id="tabs" role="tablist"><button aria-selected="true" data-t="b">Backup</button><button aria-selected="false" data-t="e">Editor</button><button aria-selected="false" data-t="r">Hasil</button></nav>
 <main>
@@ -50,21 +50,7 @@ footer{text-align:center;color:var(--mut);padding:18px 16px 28px;font-size:13px}
  <div class="row"><button class="btn" id="bk" disabled>Backup dan muat logo</button></div>
  <p>Backup disalin dengan root ke <code>/sdcard/BootLogoStudio/</code>, dicek dengan md5, lalu dimuat ke editor.</p></div>
 </section>
-<section id="e" hidden>
- <div class="card"><h2>Preview desain</h2>
- <canvas id="cv" class="cv" width="720" height="1612"></canvas>
- <div class="row"><button class="btn t" id="imp">Muat backup IMG</button><input type="file" id="backupFile" accept=".img,application/octet-stream" hidden></div>
- <p>Pilih file backup logo.img dari penyimpanan. File yang diimpor bisa diedit dan direpack untuk pratinjau.</p>
- <div class="seg" id="lay"></div></div>
- <div class="card"><h2>Kontrol layer</h2><div id="ctl"></div>
- <div class="row"><button class="btn t" id="delLayer">Hapus layer terpilih</button><button class="btn t" id="resetLayout">Reset layer</button></div></div>
- <div class="card"><h2>Warna background</h2><p>Warna dasar hasil desain, terpisah dari kontrol layer.</p>
- <div class="sw"><span>Warna latar</span><input type="color" id="bgc" value="#000000"></div></div>
- <div class="card"><h2>Repack</h2>
- <label for="ix">Indeks gambar yang diganti</label><input type="text" id="ix" value="0, 38" inputmode="numeric">
- <p>Pada itel P55 5G, logo itel ada di gambar 0 dan 38.</p>
- <div class="row"><button class="btn" id="rp">Repack dan pratinjau</button></div></div>
-</section>
+<section id="e" hidden><div class="editor-grid"><div class="editor-preview"><div class="card"><h2>Preview desain</h2><canvas id="cv" class="cv" width="720" height="1612"></canvas><div class="sw"><span>Tampilkan IMG asal sebagai referensi</span><input type="checkbox" id="showBase" checked></div><div class="float-size"><label id="floatLabel" for="floatScale">Ukuran layer terpilih</label><div class="sl"><input type="range" id="floatScale" min="10" max="720" value="520"><b id="floatValue">520</b></div></div><div class="row"><button class="btn t" id="imp">Muat backup IMG</button><input type="file" id="backupFile" accept=".img,application/octet-stream" hidden></div><p>IMG asal hanya menjadi referensi visual. Hanya layer editor yang ikut direpack.</p></div></div><div class="editor-side"><div class="card"><h2>Layer desain</h2><p>Pilih layer untuk mengedit. Tombol minus menghapus layer.</p><div class="layer-list" id="lay"></div><div class="row"><button class="btn t" id="resetLayout">Reset layer</button></div></div><div class="card"><h2>Kontrol layer terpilih</h2><div id="ctl"></div></div><div class="card"><h2>Warna background</h2><p>Warna dasar hasil desain.</p><div class="sw"><span>Warna latar</span><input type="color" id="bgc" value="#000000"></div></div><div class="card"><h2>Repack</h2><label for="ix">Indeks gambar yang diganti</label><input type="text" id="ix" value="0, 38" inputmode="numeric"><p>Pada itel P55 5G, logo itel ada di gambar 0 dan 38.</p><div class="row"><button class="btn" id="rp">Repack dan pratinjau</button></div></div></div></div></section>
 <section id="r" hidden>
  <div class="card"><h2>Pratinjau hasil repack</h2>
  <canvas id="pv" class="cv" width="720" height="1612"></canvas>
@@ -99,11 +85,12 @@ let L=DEF();
 const toast=m=>{const s=$('sn');s.textContent=m;s.className='s';clearTimeout(toast.h);toast.h=setTimeout(()=>s.className='',3200)};
 function tab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['b','e','r'].forEach(i=>$(i).hidden=i!==t)}
 $('tabs').onclick=e=>{if(e.target.dataset.t)tab(e.target.dataset.t)};
-function draw(x,guide){x.fillStyle=$('bgc').value;x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';
+let baseC=null;
+function draw(x,guide,showReference=false){x.fillStyle=$('bgc').value;x.fillRect(0,0,W,H);if(showReference&&baseC&&$('showBase').checked)x.drawImage(baseC,0,0,W,H);x.imageSmoothingQuality='high';
  L.forEach((l,i)=>{let w,h;if(l.k==='i'){if(!l.src)return;w=l.s;h=l.s*l.src.height/l.src.width;x.drawImage(l.src,l.x-w/2,l.y-h/2,w,h)}
  else{if(!l.t)return;x.font=(l.b?700:400)+' '+l.s+'px Roboto,sans-serif';x.fillStyle=l.col;x.textAlign='center';x.textBaseline='middle';x.fillText(l.t,l.x,l.y);w=x.measureText(l.t).width;h=l.s*1.2}
  if(guide&&i===sel){x.save();x.strokeStyle='#00e5ff';x.lineWidth=3;x.setLineDash([12,8]);x.strokeRect(l.x-w/2,l.y-h/2,w,h);x.restore()}});}
-const redraw=()=>draw($('cv').getContext('2d'),true);
+const redraw=()=>draw($('cv').getContext('2d'),true,true);
 function keyOut(c){const x=c.getContext('2d'),w=c.width,h=c.height,d=x.getImageData(0,0,w,h),a=d.data,m=new Uint8Array(w*h),st=[];
  const ok=i=>{const r=a[i*4],g=a[i*4+1],b=a[i*4+2],n=Math.min(r,g,b);return n>=205&&Math.max(r,g,b)-n<=12};
  const ps=i=>{if(!m[i]&&ok(i)){m[i]=1;st.push(i)}};
@@ -117,19 +104,20 @@ function ctls(){const l=L[sel],c=$('ctl');c.innerHTML='';const add=h=>c.insertAd
   add('<div class="sw"><span>Hapus warna putih yang tersambung ke tepi crop</span><input type="checkbox" id="ky"'+(l.key?' checked':'')+'></div>');
   add('<div class="sw"><span>Warnai layer</span><input type="checkbox" id="tn"'+(l.tint?' checked':'')+'></div>');add('<div class="sw"><span>Warna layer</span><input type="color" id="tcc" value="'+l.tc+'"></div>')}
  else{add('<label for="tx">Teks</label><input type="text" id="tx" placeholder="Powered by Lineage">');add('<div class="sw"><span>Tebal</span><input type="checkbox" id="bd"'+(l.b?' checked':'')+'></div>');add('<div class="sw"><span>Warna teks</span><input type="color" id="tc" value="'+l.col+'"></div>')}
- [['s',l.k==='i'?'Lebar (px)':'Ukuran huruf',l.k==='i'?40:10,l.k==='i'?720:90],['x','Posisi X',0,W],['y','Posisi Y',0,H]].forEach(([p,n,a,b])=>add('<label for="range-'+p+'">'+n+'</label><div class="sl"><input type="range" id="range-'+p+'" min="'+a+'" max="'+b+'" value="'+Math.round(l[p])+'"><b id="val-'+p+'">'+Math.round(l[p])+'</b></div>'));
- ['s','x','y'].forEach(p=>$('range-'+p).oninput=e=>{l[p]=+e.target.value;$('val-'+p).textContent=e.target.value;redraw()});
+ [['s',l.k==='i'?'Lebar (px)':'Ukuran huruf',10,l.k==='i'?720:90],['x','Posisi X',0,W],['y','Posisi Y',0,H]].forEach(([p,n,a,b])=>add('<label for="range-'+p+'">'+n+'</label><div class="sl"><input type="range" id="range-'+p+'" min="'+a+'" max="'+b+'" value="'+Math.round(l[p])+'"><b id="val-'+p+'">'+Math.round(l[p])+'</b></div>'));
+ ['s','x','y'].forEach(p=>$('range-'+p).oninput=e=>{l[p]=+e.target.value;$('val-'+p).textContent=e.target.value;if(p==='s'){$('floatScale').value=l.s;$('floatValue').textContent=Math.round(l.s)}redraw()});$('floatScale').max=l.k==='i'?720:90;$('floatScale').min=10;$('floatScale').value=l.s;$('floatValue').textContent=Math.round(l.s);$('floatLabel').textContent=l.k==='i'?'Ukuran gambar terpilih':'Ukuran teks terpilih';$('floatScale').oninput=e=>{l.s=+e.target.value;$('floatValue').textContent=e.target.value;$('range-s').value=l.s;$('val-s').textContent=e.target.value;redraw()};
  if(l.k==='i'){$('up').onclick=()=>$('uf').click();$('uf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{l.o=await createImageBitmap(f);proc(l);redraw();toast('Gambar dimuat')}catch(_){toast('Gambar tidak bisa dibaca')}};
   $('ky').onchange=e=>{l.key=e.target.checked;proc(l);redraw()};$('tn').onchange=e=>{l.tint=e.target.checked;proc(l);redraw()};$('tcc').oninput=e=>{l.tc=e.target.value;if(l.tint){proc(l);redraw()}}}
  else{$('tx').value=l.t;$('tx').oninput=e=>{l.t=e.target.value;redraw()};$('bd').onchange=e=>{l.b=e.target.checked;redraw()};$('tc').oninput=e=>{l.col=e.target.value;redraw()}}}
-function lay(){const s=$('lay');s.innerHTML='';L.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l.n;b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{sel=i;lay();ctls();redraw()};s.append(b)})}
+function lay(){const box=$('lay');box.innerHTML='';L.forEach((l,i)=>{const row=document.createElement('div');row.className='layer-item';row.setAttribute('aria-pressed',i===sel);const name=document.createElement('button');name.type='button';name.className='layer-name';name.textContent=l.n;name.style.cssText='border:0;background:none;color:inherit;text-align:left;padding:5px;min-height:32px';name.onclick=()=>{sel=i;lay();ctls();redraw()};const minus=document.createElement('button');minus.type='button';minus.className='layer-remove';minus.textContent='−';minus.title='Hapus '+l.n;minus.setAttribute('aria-label','Hapus '+l.n);minus.onclick=()=>{if(L.length<=1){L=DEF();sel=0}else{L.splice(i,1);if(sel===i)sel=Math.max(0,i-1);else if(sel>i)sel--}lay();ctls();redraw();toast(l.n+' dihapus')};row.append(name,minus);box.append(row)})}
+
 let drag=null;const cv=$('cv');
 function point(e){const r=cv.getBoundingClientRect();return{x:Math.max(0,Math.min(W,(e.clientX-r.left)*W/r.width)),y:Math.max(0,Math.min(H,(e.clientY-r.top)*H/r.height))}}
-cv.onpointerdown=e=>{const p=point(e);cv.setPointerCapture(e.pointerId);drag={p,x:L[sel].x,y:L[sel].y}};
-cv.onpointermove=e=>{if(!drag)return;const p=point(e),l=L[sel];l.x=Math.max(0,Math.min(W,drag.x+p.x-drag.p.x));l.y=Math.max(0,Math.min(H,drag.y+p.y-drag.p.y));$('range-x').value=l.x;$('range-y').value=l.y;$('val-x').textContent=Math.round(l.x);$('val-y').textContent=Math.round(l.y);redraw()};
+cv.onpointerdown=e=>{const p=point(e);if(!L[sel])return;cv.setPointerCapture(e.pointerId);drag={p,x:L[sel].x,y:L[sel].y}};
+cv.onpointermove=e=>{if(!drag||!L[sel])return;const p=point(e),l=L[sel];l.x=Math.max(0,Math.min(W,drag.x+p.x-drag.p.x));l.y=Math.max(0,Math.min(H,drag.y+p.y-drag.p.y));$('range-x').value=l.x;$('range-y').value=l.y;$('val-x').textContent=Math.round(l.x);$('val-y').textContent=Math.round(l.y);redraw()};
 cv.onpointerup=()=>{drag=null};cv.onpointercancel=()=>{drag=null;redraw()};
-$('delLayer').onclick=()=>{if(L.length<=1){L=DEF().slice(0,1);sel=0}else{L.splice(sel,1);sel=Math.max(0,sel-1)}lay();ctls();redraw();toast('Layer dihapus')};
-$('bgc').oninput=redraw;$('resetLayout').onclick=()=>{L=DEF();sel=0;lay();ctls();redraw();toast('Tata letak direset')};
+
+$('bgc').oninput=redraw;$('showBase').onchange=redraw;$('resetLayout').onclick=()=>{L=DEF();sel=0;lay();ctls();redraw();toast('Layer direset')};
 
 //ROOT
 const DIR='/sdcard/BootLogoStudio',BY='/dev/block/by-name/';
@@ -141,9 +129,7 @@ async function readFile(f){const s=+(await sh('stat -c %s '+f)).out;if(!s)throw 
 async function writeFile(f,u,prog){let r=await sh(': > '+f);if(r.code)throw Error('Gagal membuat '+f);const e=tr(u);for(let o=0;o<e.length;o+=67500){r=await sh("echo '"+b64s(e.subarray(o,o+67500))+"' | base64 -d >> "+f);if(r.code)throw Error('Gagal menulis '+f);prog&&prog(o/e.length)}r=await sh('truncate -s '+u.length+' '+f);if(r.code)throw Error('truncate gagal')}
 //ENDROOT
 let parts=[],part='',bak={};
-function loadBase(){const i=P.imgs[0]&&P.imgs[0].length===W*H*4?0:P.imgs.findIndex(d=>d.length===W*H*4);if(i<0)throw Error('Backup tidak memiliki gambar layar penuh 720×1612');const d=P.imgs[i],o=new Uint8ClampedArray(W*H*4);
- for(let k=0;k<W*H;k++){o[k*4]=d[k*4+2];o[k*4+1]=d[k*4+1];o[k*4+2]=d[k*4];o[k*4+3]=255}
- const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(o,W,H),0,0);L=[{k:'i',n:'Logo saat ini',x:360,y:806,s:720,src:c,o:c,key:false,tint:false,tc:'#ffffff'}];sel=0;lay();ctls();redraw()}
+function loadBase(){const i=P.imgs[0]&&P.imgs[0].length===W*H*4?0:P.imgs.findIndex(d=>d.length===W*H*4);if(i<0)throw Error('Backup tidak memiliki gambar layar penuh 720×1612');const d=P.imgs[i],o=new Uint8ClampedArray(W*H*4);for(let k=0;k<W*H;k++){o[k*4]=d[k*4+2];o[k*4+1]=d[k*4+1];o[k*4+2]=d[k*4];o[k*4+3]=255}baseC=document.createElement('canvas');baseC.width=W;baseC.height=H;baseC.getContext('2d').putImageData(new ImageData(o,W,H),0,0);L=DEF();sel=0;lay();ctls();redraw()}
 
 $('imp').onclick=()=>$('backupFile').click();$('backupFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const u=new Uint8Array(await f.arrayBuffer());P=parse(u);fileName=f.name;loadBase();$('info').innerHTML='<dt>File</dt><dd>'+f.name+'</dd><dt>Sumber</dt><dd>Backup IMG dari penyimpanan</dd><dt>Gambar</dt><dd>'+P.imgs.length+'</dd><dt>Status</dt><dd class="ok">Format berhasil dibaca</dd>';tab('e');toast('Backup IMG berhasil dimuat.')}catch(err){toast('Gagal memuat IMG: '+err.message)}e.target.value=''};
 const pBtn=()=>{const s=$('pt');s.innerHTML='';parts.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===part);b.onclick=()=>{part=n;pBtn()};s.append(b)})};

@@ -104,7 +104,7 @@ $('tabs').onclick=e=>{if(e.target.dataset.t)tab(e.target.dataset.t)};
 function draw(x,guide,forceReference=false){x.fillStyle=$('bgc').value;x.fillRect(0,0,W,H);if(baseC&&(baseOn||forceReference))x.drawImage(baseC,0,0);x.imageSmoothingQuality='high';
  L.forEach((l,i)=>{let w,h;if(l.k==='i'){if(!l.src)return;w=l.s;h=l.s*l.src.height/l.src.width;x.drawImage(l.src,l.x-w/2,l.y-h/2,w,h)}
  else{if(!l.t)return;x.font=(l.b?700:400)+' '+l.s+'px Roboto,sans-serif';x.fillStyle=l.col;x.textAlign='center';x.textBaseline='middle';x.fillText(l.t,l.x,l.y);w=x.measureText(l.t).width;h=l.s*1.2}
- if(guide&&i===sel){x.save();x.strokeStyle='#00e5ff';x.lineWidth=3;x.setLineDash([12,8]);x.strokeRect(l.x-w/2,l.y-h/2,w,h);x.restore()}}if(guide&&cropRect){x.save();x.strokeStyle='#ffb74d';x.lineWidth=4;x.setLineDash([10,7]);x.strokeRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);x.restore()}}
+ if(guide&&i===sel){x.save();x.strokeStyle='#00e5ff';x.lineWidth=3;x.setLineDash([12,8]);x.strokeRect(l.x-w/2,l.y-h/2,w,h);x.restore()}});if(guide&&cropRect){x.save();x.strokeStyle='#ffb74d';x.lineWidth=4;x.setLineDash([10,7]);x.strokeRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);x.restore()}}
 const redraw=()=>draw($('cv').getContext('2d'),true);
 function keyOut(c){const x=c.getContext('2d'),w=c.width,h=c.height,d=x.getImageData(0,0,w,h),a=d.data,m=new Uint8Array(w*h),st=[];
  const ok=i=>{const r=a[i*4],g=a[i*4+1],b=a[i*4+2],n=Math.min(r,g,b);return n>=205&&Math.max(r,g,b)-n<=12};

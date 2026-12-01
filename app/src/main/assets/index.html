@@ -21,7 +21,7 @@ section[hidden]{display:none}
 .card h2{font:500 17px Roboto,sans-serif;margin:0 0 6px}.card p{margin:4px 0 10px;color:var(--mut)}
 code,pre{font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--sc);border-radius:8px}code{padding:1px 5px}pre{padding:10px;overflow-x:auto;margin:8px 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 22px;border-radius:20px;border:0;font:500 14px Roboto,sans-serif;cursor:pointer;background:var(--p);color:var(--op)}
-.btn.t{background:var(--pc);color:var(--opc)}.btn:disabled{opacity:.38;cursor:default}.btn.locked{background:var(--sc);color:var(--mut);cursor:not-allowed}
+.btn.t{background:var(--pc);color:var(--opc)}.btn:disabled{opacity:.38;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .seg{display:flex;border:1px solid var(--ol);border-radius:20px;overflow:hidden;margin:4px 0 12px}
 .seg button{flex:1;min-height:38px;border:0;background:none;color:var(--on);font:500 13px Roboto,sans-serif;cursor:pointer}
@@ -35,7 +35,7 @@ input[type=color]{width:48px;height:32px;border:0;background:none;padding:0}
 .cv{display:block;margin:0 auto 12px;width:100%;max-width:250px;aspect-ratio:720/1612;border-radius:14px;border:1px solid var(--ol);touch-action:none;background:#000}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}dt{color:var(--mut)}dd{margin:0;font-weight:500;word-break:break-all}
 .ok{color:var(--p)}.bad{color:var(--er)}
-#sn{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--on);color:var(--bg);padding:12px 20px;border-radius:8px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#sn{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--on);color:var(--bg);padding:12px 20px;border-radius:8px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 #sn.s{opacity:1}
 footer{text-align:center;color:var(--mut);padding:18px 16px 28px;font-size:13px}
 main{max-width:760px}
@@ -51,6 +51,10 @@ main{max-width:760px}
 @keyframes rot{to{transform:rotate(360deg)}}
 section:not([hidden]){animation:fi .35s ease both}
 @keyframes fi{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+dialog.mdl{border:1px solid var(--sc);border-radius:20px;background:var(--sf);color:var(--on);padding:20px;width:min(92vw,420px);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+dialog.mdl::backdrop{background:rgba(0,0,0,.55)}
+dialog.mdl h3{margin:0 0 6px;font:500 18px Roboto,sans-serif}
+dialog.mdl p{margin:0 0 12px;color:var(--mut);font-size:14px}
 </style></head><body>
 <header><h1>Boot logo studio</h1><p>Ganti logo boot langsung dari partisi dengan root</p></header>
 <nav id="tabs" role="tablist"><button aria-selected="true" data-t="b">Backup</button><button aria-selected="false" data-t="e">Editor</button><button aria-selected="false" data-t="r">Hasil</button></nav>
@@ -65,7 +69,7 @@ section:not([hidden]){animation:fi .35s ease both}
 </section>
 <section id="e" hidden>
  <div class="card ed"><div class="pv"><canvas id="cv" class="cv" width="720" height="1612"></canvas><p class="hint">Ketuk objek untuk memilih, seret untuk memindahkan.</p></div>
- <div class="cp"><div class="row"><button class="btn t" id="loadImg">Muat logo.img</button><input type="file" id="imgFile" accept=".img,application/octet-stream" hidden></div><h2>Lapisan</h2><div class="seg v" id="lay"></div><div id="ctl"></div></div></div>
+ <div class="cp"><h2>Lapisan</h2><div class="seg v" id="lay"></div><div id="ctl"></div></div></div>
  <div class="card"><h2>Pengaturan umum</h2>
  <div class="sw"><span>Warna latar</span><input type="color" id="bgc" value="#000000"></div>
  <div class="row"><button class="btn t" id="rs">Reset tata letak</button></div></div>
@@ -78,10 +82,22 @@ section:not([hidden]){animation:fi .35s ease both}
  <div class="card"><h2>Pratinjau hasil repack</h2>
  <canvas id="pv" class="cv" width="720" height="1612"></canvas>
  <dl id="st"><dt>Status</dt><dd>Belum ada hasil repack</dd></dl>
- <div class="row"><button class="btn" id="saveImg">Simpan logo.img saat ini</button></div>
- <p>Simpan hasil repack sebagai file logo.img. Pilih nama file dan folder tujuan melalui file manager.</p></div>
+ <div class="row"><button class="btn" id="sv" disabled>Simpan img saat ini</button></div>
+ <p>File akan disimpan ke folder <code>Download</code> perangkat (atau <code>/sdcard/BootLogoStudio/</code> jika root aktif).</p></div>
 </section>
 </main>
+<dialog class="mdl" id="saveDlg">
+  <form id="saveForm" method="dialog">
+    <h3>Konfirmasi nama file</h3>
+    <p>Periksa atau ubah nama file <code>.img</code> sebelum disimpan.</p>
+    <label for="fnInput">Nama file</label>
+    <input type="text" id="fnInput" value="logo_new.img" required autocomplete="off">
+    <div class="row" style="justify-content:flex-end;margin-top:16px">
+      <button type="button" class="btn t" id="cancelSave">Batal</button>
+      <button type="submit" class="btn">Simpan</button>
+    </div>
+  </form>
+</dialog>
 <footer>© 2026 peps</footer>
 <div id="ld" role="alert"><div class="spin"></div><p id="ldm"></p></div>
 <div id="sn" role="status"></div>
@@ -103,7 +119,7 @@ function build(p,imgs){const c=imgs.map(d=>pako.deflate(d,{level:9})),n=c.length
  if(need>p.len)throw Error('Hasil melebihi ukuran partisi ('+need+' > '+p.len+' byte). Sederhanakan gambar.');
  const out=new Uint8Array(p.len);out.set(hdr,0);out.set(blob,HDR);out.set(rest,HDR+al(blob.length));return{out,blobLen:blob.length}}
 //ENDCORE
-const $=i=>document.getElementById(i);let P=null,R=null,fileName='',sel=0;
+const $=i=>document.getElementById(i);let P=null,R=null,sel=0;
 const DEF=()=>[{k:'i',n:'Logo utama',x:360,y:790,s:520,src:null,o:null,key:true,tn:false,tc:'#ffffff'},{k:'i',n:'Logo bawah',x:360,y:1537,s:260,src:null,o:null,key:false,tn:false,tc:'#ffffff'},{k:'t',n:'Teks',x:360,y:1445,s:24,t:'',b:true,col:'#f0f0f0'}];
 let L=DEF();
 const toast=m=>{const s=$('sn');s.textContent=m;s.className='s';clearTimeout(toast.h);toast.h=setTimeout(()=>s.className='',3200)};
@@ -164,7 +180,7 @@ function prep(){const{comps,bg}=split();L.unshift({k:'b',n:'Dasar (gambar utuh)'
   L.push({k:'i',n:'Objek '+(i+1),x:c.x0+w/2,y:c.y0+h/2,s:w,src:k,c0:k,o:null,key:false,tn:false,tc:'#ffffff'})});
  if(!comps.length)L[0].v=true;$('bgc').value='#'+bg.map(v=>v.toString(16).padStart(2,'0')).join('');
  sel=Math.max(0,L.findIndex(l=>l.n==='Objek 1'));lay();ctls();redraw()}
-$('bgc').oninput=redraw;$('rs').onclick=()=>{L=DEF();sel=0;lay();ctls();redraw();toast('Tata letak direset')};
+$('bgc').oninput=redraw;$('rs').onclick=()=>{L=DEF();sel=0;if(baseC)prep();else{lay();ctls();redraw()}toast('Tata letak direset')};
 
 //ROOT
 const DIR='/sdcard/BootLogoStudio',BY='/dev/block/by-name/';
@@ -176,9 +192,9 @@ async function readFile(f){const s=+(await sh('stat -c %s '+f)).out;if(!s)throw 
 async function writeFile(f,u,prog){let r=await sh(': > '+f);if(r.code)throw Error('Gagal membuat '+f);const e=tr(u);for(let o=0;o<e.length;o+=67500){r=await sh("echo '"+b64s(e.subarray(o,o+67500))+"' | base64 -d >> "+f);if(r.code)throw Error('Gagal menulis '+f);prog&&prog(o/e.length)}r=await sh('truncate -s '+u.length+' '+f);if(r.code)throw Error('truncate gagal')}
 //ENDROOT
 let parts=[],part='',bak={};
-function loadBase(){const i=P.imgs[0]&&P.imgs[0].length===W*H*4?0:P.imgs.findIndex(d=>d.length===W*H*4);if(i<0)throw Error('Tidak ada gambar layar penuh 720×1612 di logo.img');const d=P.imgs[i],o=new Uint8ClampedArray(W*H*4);
+function loadBase(){const i=P.imgs[0]&&P.imgs[0].length===W*H*4?0:P.imgs.findIndex(d=>d.length===W*H*4);if(i<0)return;const d=P.imgs[i],o=new Uint8ClampedArray(W*H*4);
  for(let k=0;k<W*H;k++){o[k*4]=d[k*4+2];o[k*4+1]=d[k*4+1];o[k*4+2]=d[k*4];o[k*4+3]=255}
- baseC=document.createElement('canvas');baseC.width=W;baseC.height=H;baseC.getContext('2d').putImageData(new ImageData(o,W,H),0,0);L=DEF();sel=0;lay();ctls();redraw()}
+ baseC=document.createElement('canvas');baseC.width=W;baseC.height=H;baseC.getContext('2d').putImageData(new ImageData(o,W,H),0,0);L=DEF();prep()}
 const pBtn=()=>{const s=$('pt');s.innerHTML='';parts.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===part);b.onclick=()=>{part=n;pBtn()};s.append(b)})};
 (async()=>{const r=await sh('id -u'),ok=r.code===0&&r.out==='0';$('rt').textContent=ok?'Akses root aktif':'Root tidak tersedia. Izinkan akses root untuk aplikasi ini, lalu buka ulang.';if(!ok)return;
  parts=(await sh('ls '+BY+' | grep -E "^logo(_[ab])?$"')).out.split('\n').filter(Boolean);const sl=(await sh('getprop ro.boot.slot_suffix')).out;
@@ -191,14 +207,68 @@ $('bk').onclick=async()=>{const n=part;$('bk').disabled=true;busy('Mem-backup pa
  $('info').innerHTML='<dt>Partisi</dt><dd>'+n+'</dd><dt>Backup</dt><dd>'+f+'</dd><dt>Verifikasi</dt><dd class="ok">md5 cocok dengan partisi</dd><dt>Gambar</dt><dd>'+P.imgs.length+' ('+full+' layar penuh 720×1612)</dd><dt>Sertifikat</dt><dd>'+(tr(P.rest).length?'ada, dipertahankan':'tidak ada')+'</dd>';
  busy('Menyiapkan editor…');await fr();loadBase();idle();tab('e');toast('Backup tersimpan. Logo boot saat ini dimuat ke editor')}catch(e){toast(e.message)}idle();$('bk').disabled=false};
 
-// IMPORT / EXPORT LOGO.IMG VIA ANDROID SAF
-function fileArrayBuffer(f){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Gagal membaca file'));r.readAsArrayBuffer(f)})}
-function updateRepackState(){const b=$('rp'),locked=!P;b.classList.toggle('locked',locked);b.setAttribute('aria-disabled',String(locked))}
-$('loadImg').onclick=()=>$('imgFile').click();
-$('imgFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;busy('Memuat dan membongkar logo.img…');await fr();try{const u=new Uint8Array(await fileArrayBuffer(f)),p=parse(u);P=p;R=null;fileName=f.name;loadBase();$('st').innerHTML='<dt>Status</dt><dd>Logo.img dimuat ke editor</dd>';updateRepackState();toast('logo.img berhasil dimuat')}catch(err){P=null;updateRepackState();toast(err.message||'File tidak valid')}finally{idle();e.target.value=''}};
-function bridgeCall(method,args){return new Promise((resolve,reject)=>{if(!window.Android||!Android[method])return reject(Error('Fitur penyimpanan Android tidak tersedia'));const cb='s'+Date.now()+Math.random().toString(36).slice(2);window[cb]=(ok,msg)=>{delete window[cb];ok?resolve(msg):reject(Error(msg||'Operasi file gagal'))};try{Android[method](...args,cb)}catch(e){delete window[cb];reject(e)}})}
-$('saveImg').onclick=async()=>{if(!R){toast('Repack logo.img terlebih dahulu');return}let name=prompt('Nama file hasil repack:','logo_new.img');if(name===null)return;name=name.trim();if(!name){toast('Nama file tidak boleh kosong');return}if(!/\.img$/i.test(name))name+='.img';busy('Membuka file manager…');await fr();try{await bridgeCall('createSaveDocument',[name]);const bytes=R;for(let o=0;o<bytes.length;o+=48000){const chunk=bytes.subarray(o,o+48000);let bin='';for(let i=0;i<chunk.length;i++)bin+=String.fromCharCode(chunk[i]);await bridgeCall('writeSaveChunk',[btoa(bin)])}await bridgeCall('finishSave',[]);toast('logo.img berhasil disimpan')}catch(err){toast(err.message||'Gagal menyimpan file')}finally{idle()}};
-$('rp').onclick=async()=>{if(!P){toast('Muat logo.img dulu');return}
+function sanitizeFileName(raw){
+ let name=(raw||'').trim().replace(/[\\/:*?"<>|]+/g,'_');
+ if(!name)name='logo_new.img';
+ if(!name.toLowerCase().endsWith('.img'))name+='.img';
+ return name;
+}
+
+async function saveCurrentImg(fileName){
+ if(!R)return toast('Belum ada hasil repack');
+ const blob=new Blob([R],{type:'application/octet-stream'});
+ if(window.showSaveFilePicker){
+  try{
+   const handle=await window.showSaveFilePicker({
+    suggestedName:fileName,
+    types:[{description:'Boot Logo Image',accept:{'application/octet-stream':['.img']}}]
+   });
+   const writable=await handle.createWritable();
+   await writable.write(blob);
+   await writable.close();
+   toast('Tersimpan sebagai '+handle.name);
+   return;
+  }catch(e){
+   if(e&&e.name==='AbortError')return toast('Penyimpanan dibatalkan');
+  }
+ }
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download=fileName;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),4000);
+ if(window.ksu){
+  try{
+   await sh('mkdir -p '+DIR);
+   await writeFile(DIR+'/'+fileName,R);
+   toast('Tersimpan ke Download & '+DIR+'/'+fileName);
+   return;
+  }catch(_){}
+ }
+ toast('Menyimpan '+fileName+' ke folder Download');
+}
+
+const dlg=$('saveDlg');
+$('sv').onclick=()=>{
+ if(!R)return toast('Belum ada hasil repack');
+ const basePart=part?part+'_mod.img':'logo_new.img';
+ $('fnInput').value=basePart;
+ dlg.showModal();
+ $('fnInput').focus();
+ $('fnInput').select();
+};
+$('cancelSave').onclick=()=>dlg.close();
+$('saveForm').onsubmit=async e=>{
+ e.preventDefault();
+ const cleanName=sanitizeFileName($('fnInput').value);
+ dlg.close();
+ await saveCurrentImg(cleanName);
+};
+
+$('rp').onclick=async()=>{if(!P){tab('b');return toast('Muat logo.img dulu')}
  busy('Repack: mengompres gambar…');await fr();
  const idx=[...new Set($('ix').value.split(/[ ,]+/).filter(Boolean).map(Number))];
  if(!idx.length||idx.some(i=>!Number.isInteger(i)||!P.imgs[i]||P.imgs[i].length!==W*H*4)){idle();return toast('Indeks harus gambar layar penuh 720×1612')}
@@ -209,6 +279,6 @@ $('rp').onclick=async()=>{if(!P){toast('Muat logo.img dulu');return}
   $('pv').getContext('2d').putImageData(new ImageData(o,W,H),0,0);
   const a=tr(P.rest),b=tr(q.rest),same=a.length===b.length&&a.every((v,i)=>v===b[i]);
   $('st').innerHTML='<dt>Gambar diganti</dt><dd>'+idx.join(', ')+'</dd><dt>Data gambar</dt><dd>'+(blobLen/1048576).toFixed(2)+' MB dari '+(out.length/1048576).toFixed(0)+' MB partisi</dd><dt>Sertifikat</dt><dd class="'+(same?'ok':'bad')+'">'+(same?'utuh':'berubah')+'</dd><dt>Verifikasi</dt><dd class="ok">dibongkar ulang, isi sesuai</dd>';
-  idle();tab('r');toast('Repack selesai')}catch(err){idle();toast(err.message)}};
-lay();ctls();redraw();updateRepackState();document.fonts&&document.fonts.ready.then(redraw);
+  $('sv').disabled=false;idle();tab('r');toast('Repack selesai')}catch(err){idle();toast(err.message)}};
+lay();ctls();redraw();document.fonts&&document.fonts.ready.then(redraw);
 </script></body></html>

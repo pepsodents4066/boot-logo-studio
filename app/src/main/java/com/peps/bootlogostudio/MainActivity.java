@@ -38,7 +38,19 @@ public class MainActivity extends Activity {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
                 try {
-                    startActivityForResult(p.createIntent(), 1);
+                    Intent intent = p.createIntent();
+                    String[] accepts = p.getAcceptTypes();
+                    if (accepts != null) {
+                        for (String a : accepts) {
+                            if (a != null && (a.contains(".img") || a.equals("application/octet-stream"))) {
+                                intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                                intent.setType("*/*");
+                                break;
+                            }
+                        }
+                    }
+                    startActivityForResult(intent, 1);
                 } catch (Exception e) {
                     fileCb = null;
                     return false;
@@ -52,7 +64,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int rq, int rs, Intent d) {
         if (rq == 1 && fileCb != null) {
-            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(rs, d));
+            Uri[] res = WebChromeClient.FileChooserParams.parseResult(rs, d);
+            if (res == null && rs == RESULT_OK && d != null && d.getData() != null) {
+                res = new Uri[]{d.getData()};
+            }
+            fileCb.onReceiveValue(res);
             fileCb = null;
         } else if (rq == SAVE_REQUEST) {
             final String cb = saveCallback;
@@ -72,7 +88,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Jembatan JS ke shell root: perintah dikirim lewat stdin `su`, hasil dikembalikan ke callback JS. */
     private void callSaveCallback(String cb, boolean ok, String message) {
         if (cb == null) return;
         final String js = "window['" + cb + "'](" + ok + "," + JSONObject.quote(message) + ")";

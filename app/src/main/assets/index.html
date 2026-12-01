@@ -53,11 +53,15 @@ footer{text-align:center;color:var(--mut);padding:18px 16px 28px;font-size:13px}
 <section id="e" hidden>
  <div class="card"><h2>Tata letak</h2>
  <canvas id="cv" class="cv" width="720" height="1612"></canvas>
- <div class="sw" id="bsw" hidden><span>Pakai logo boot saat ini sebagai dasar</span><input type="checkbox" id="bs"></div>
+ <div class="row"><button class="btn t" id="imp">Muat backup IMG</button><input type="file" id="backupFile" accept=".img,application/octet-stream" hidden></div>
+ <p>Pilih file backup logo.img dari penyimpanan. File yang diimpor bisa diedit dan direpack untuk pratinjau.</p>
+ <div class="sw" id="bsw" hidden><span>Tampilkan background asli sebagai referensi</span><input type="checkbox" id="bs" checked></div>
+ <div class="row"><button class="btn t" id="cropBtn" disabled>Seleksi area logo dari background</button><button class="btn t" id="delLayer" disabled>Hapus isi layer</button></div>
+ <p id="cropHint">Muat backup, pilih layer gambar, lalu seleksi area logo pada preview dengan menarik kotak.</p>
  <div class="seg" id="lay"></div>
  <div id="ctl"></div>
  <div class="sw"><span>Warna latar</span><input type="color" id="bgc" value="#000000"></div>
- <div class="row"><button class="btn t" id="rs">Reset tata letak</button></div></div>
+ <div class="row"><button class="btn t" id="resetLayout">Reset tata letak</button></div></div>
  <div class="card"><h2>Repack</h2>
  <label for="ix">Indeks gambar yang diganti</label><input type="text" id="ix" value="0, 38" inputmode="numeric">
  <p>Pada itel P55 5G, logo itel ada di gambar 0 dan 38.</p>
@@ -92,7 +96,7 @@ function build(p,imgs){const c=imgs.map(d=>pako.deflate(d,{level:9})),n=c.length
  const out=new Uint8Array(p.len);out.set(hdr,0);out.set(blob,HDR);out.set(rest,HDR+al(blob.length));return{out,blobLen:blob.length}}
 //ENDCORE
 const $=i=>document.getElementById(i);let P=null,R=null,fileName='',sel=0;
-const DEF=()=>[{k:'i',n:'Logo utama',x:360,y:790,s:520,src:null,o:null,key:true},{k:'i',n:'Logo bawah',x:360,y:1537,s:260,src:null,o:null,key:false,tn:false,tc:'#ffffff'},{k:'t',n:'Teks',x:360,y:1445,s:24,t:'',b:true,col:'#f0f0f0'}];
+const DEF=()=>[{k:'i',n:'Logo utama',x:360,y:790,s:520,src:null,o:null,key:true,tint:false,tc:'#ffffff'},{k:'i',n:'Logo bawah',x:360,y:1537,s:260,src:null,o:null,key:true,tint:false,tc:'#ffffff'},{k:'t',n:'Teks',x:360,y:1445,s:24,t:'',b:true,col:'#f0f0f0'}];
 let L=DEF();
 const toast=m=>{const s=$('sn');s.textContent=m;s.className='s';clearTimeout(toast.h);toast.h=setTimeout(()=>s.className='',3200)};
 function tab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['b','e','r'].forEach(i=>$(i).hidden=i!==t)}
@@ -100,7 +104,7 @@ $('tabs').onclick=e=>{if(e.target.dataset.t)tab(e.target.dataset.t)};
 function draw(x,guide){x.fillStyle=$('bgc').value;x.fillRect(0,0,W,H);if(baseOn&&baseC)x.drawImage(baseC,0,0);x.imageSmoothingQuality='high';
  L.forEach((l,i)=>{let w,h;if(l.k==='i'){if(!l.src)return;w=l.s;h=l.s*l.src.height/l.src.width;x.drawImage(l.src,l.x-w/2,l.y-h/2,w,h)}
  else{if(!l.t)return;x.font=(l.b?700:400)+' '+l.s+'px Roboto,sans-serif';x.fillStyle=l.col;x.textAlign='center';x.textBaseline='middle';x.fillText(l.t,l.x,l.y);w=x.measureText(l.t).width;h=l.s*1.2}
- if(guide&&i===sel){x.save();x.strokeStyle='#00e5ff';x.lineWidth=3;x.setLineDash([12,8]);x.strokeRect(l.x-w/2,l.y-h/2,w,h);x.restore()}})}
+ if(guide&&i===sel){x.save();x.strokeStyle='#00e5ff';x.lineWidth=3;x.setLineDash([12,8]);x.strokeRect(l.x-w/2,l.y-h/2,w,h);x.restore()}}if(guide&&cropRect){x.save();x.strokeStyle='#ffb74d';x.lineWidth=4;x.setLineDash([10,7]);x.strokeRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);x.restore()}}
 const redraw=()=>draw($('cv').getContext('2d'),true);
 function keyOut(c){const x=c.getContext('2d'),w=c.width,h=c.height,d=x.getImageData(0,0,w,h),a=d.data,m=new Uint8Array(w*h),st=[];
  const ok=i=>{const r=a[i*4],g=a[i*4+1],b=a[i*4+2],n=Math.min(r,g,b);return n>=205&&Math.max(r,g,b)-n<=12};
@@ -109,24 +113,27 @@ function keyOut(c){const x=c.getContext('2d'),w=c.width,h=c.height,d=x.getImageD
  while(st.length){const i=st.pop(),cx=i%w;if(cx>0)ps(i-1);if(cx<w-1)ps(i+1);if(i>=w)ps(i-w);if(i<w*(h-1))ps(i+w)}
  for(let r=0;r<2;r++){const t=m.slice();for(let y=1;y<h-1;y++)for(let u=1;u<w-1;u++){const i=y*w+u;if(!m[i]&&(t[i-1]||t[i+1]||t[i-w]||t[i+w]))m[i]=1}}
  for(let i=0;i<w*h;i++)if(m[i])a[i*4+3]=0;x.putImageData(d,0,0)}
-function proc(l){if(!l.o)return;const c=document.createElement('canvas'),k=Math.min(1,1000/l.o.width);c.width=Math.round(l.o.width*k);c.height=Math.round(l.o.height*k);c.getContext('2d').drawImage(l.o,0,0,c.width,c.height);if(l.key)keyOut(c);if(l.tn){const g=c.getContext('2d');g.globalCompositeOperation='source-in';g.fillStyle=l.tc;g.fillRect(0,0,c.width,c.height)}l.src=c}
+function proc(l){if(!l.o)return;const c=document.createElement('canvas'),k=Math.min(1,1000/l.o.width);c.width=Math.max(1,Math.round(l.o.width*k));c.height=Math.max(1,Math.round(l.o.height*k));c.getContext('2d').drawImage(l.o,0,0,c.width,c.height);if(l.key)keyOut(c);if(l.tint){const g=c.getContext('2d');g.globalCompositeOperation='source-in';g.fillStyle=l.tc;g.fillRect(0,0,c.width,c.height)}l.src=c}
 function ctls(){const l=L[sel],c=$('ctl');c.innerHTML='';const add=h=>c.insertAdjacentHTML('beforeend',h);
  if(l.k==='i'){add('<div class="row"><button class="btn t" id="up">Pilih gambar</button><input type="file" id="uf" accept="image/*" hidden></div>');
-  add('<div class="sw"><span>Hapus latar putih/kotak-kotak</span><input type="checkbox" id="ky"'+(l.key?' checked':'')+'></div>');
-  if(l.tn!==undefined){add('<div class="sw"><span>Warnai logo bawah</span><input type="checkbox" id="tn"'+(l.tn?' checked':'')+'></div>');add('<div class="sw"><span>Warna logo bawah</span><input type="color" id="tcc" value="'+l.tc+'"></div>')}}
+  add('<div class="sw"><span>Hapus warna putih yang tersambung ke tepi crop</span><input type="checkbox" id="ky"'+(l.key?' checked':'')+'></div>');
+  add('<div class="sw"><span>Warnai layer</span><input type="checkbox" id="tn"'+(l.tint?' checked':'')+'></div>');add('<div class="sw"><span>Warna layer</span><input type="color" id="tcc" value="'+l.tc+'"></div>')}
  else{add('<label for="tx">Teks</label><input type="text" id="tx" placeholder="Powered by Lineage">');add('<div class="sw"><span>Tebal</span><input type="checkbox" id="bd"'+(l.b?' checked':'')+'></div>');add('<div class="sw"><span>Warna teks</span><input type="color" id="tc" value="'+l.col+'"></div>')}
- [['s',l.k==='i'?'Lebar (px)':'Ukuran huruf',l.k==='i'?40:10,l.k==='i'?720:90],['x','Posisi X',0,W],['y','Posisi Y',0,H]].forEach(([p,n,a,b])=>add('<label for="r'+p+'">'+n+'</label><div class="sl"><input type="range" id="r'+p+'" min="'+a+'" max="'+b+'" value="'+Math.round(l[p])+'"><b id="v'+p+'">'+Math.round(l[p])+'</b></div>'));
- ['s','x','y'].forEach(p=>$('r'+p).oninput=e=>{l[p]=+e.target.value;$('v'+p).textContent=e.target.value;redraw()});
+ [['s',l.k==='i'?'Lebar (px)':'Ukuran huruf',l.k==='i'?40:10,l.k==='i'?720:90],['x','Posisi X',0,W],['y','Posisi Y',0,H]].forEach(([p,n,a,b])=>add('<label for="range-'+p+'">'+n+'</label><div class="sl"><input type="range" id="range-'+p+'" min="'+a+'" max="'+b+'" value="'+Math.round(l[p])+'"><b id="val-'+p+'">'+Math.round(l[p])+'</b></div>'));
+ ['s','x','y'].forEach(p=>$('range-'+p).oninput=e=>{l[p]=+e.target.value;$('val-'+p).textContent=e.target.value;redraw()});
  if(l.k==='i'){$('up').onclick=()=>$('uf').click();$('uf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{l.o=await createImageBitmap(f);proc(l);redraw();toast('Gambar dimuat')}catch(_){toast('Gambar tidak bisa dibaca')}};
-  $('ky').onchange=e=>{l.key=e.target.checked;proc(l);redraw()};
-  if(l.tn!==undefined){$('tn').onchange=e=>{l.tn=e.target.checked;proc(l);redraw()};$('tcc').oninput=e=>{l.tc=e.target.value;if(l.tn){proc(l);redraw()}}}}
+  $('ky').onchange=e=>{l.key=e.target.checked;proc(l);redraw()};$('tn').onchange=e=>{l.tint=e.target.checked;proc(l);redraw()};$('tcc').oninput=e=>{l.tc=e.target.value;if(l.tint){proc(l);redraw()}}}
  else{$('tx').value=l.t;$('tx').oninput=e=>{l.t=e.target.value;redraw()};$('bd').onchange=e=>{l.b=e.target.checked;redraw()};$('tc').oninput=e=>{l.col=e.target.value;redraw()}}}
 function lay(){const s=$('lay');s.innerHTML='';L.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l.n;b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{sel=i;lay();ctls();redraw()};s.append(b)})}
-let baseC=null,baseOn=false;let drag=null;const cv=$('cv');
-cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),k=W/r.width;drag={px:e.clientX,py:e.clientY,k,x:L[sel].x,y:L[sel].y};cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{if(!drag)return;const l=L[sel];l.x=Math.max(0,Math.min(W,drag.x+(e.clientX-drag.px)*drag.k));l.y=Math.max(0,Math.min(H,drag.y+(e.clientY-drag.py)*drag.k));$('rx').value=l.x;$('ry').value=l.y;$('vx').textContent=Math.round(l.x);$('vy').textContent=Math.round(l.y);redraw()};
-cv.onpointerup=()=>drag=null;
-$('bgc').oninput=redraw;$('rs').onclick=()=>{L=DEF();sel=0;lay();ctls();redraw();toast('Tata letak direset')};
+let baseC=null,baseOn=false,drag=null,cropMode=false,cropStart=null,cropRect=null;const cv=$('cv');
+function point(e){const r=cv.getBoundingClientRect();return{x:Math.max(0,Math.min(W,(e.clientX-r.left)*W/r.width)),y:Math.max(0,Math.min(H,(e.clientY-r.top)*H/r.height))}}
+function finishCrop(){if(!cropRect||!baseC)return;const r=cropRect,x=Math.max(0,Math.floor(Math.min(r.x,r.x+r.w))),y=Math.max(0,Math.floor(Math.min(r.y,r.y+r.h))),w=Math.min(W-x,Math.ceil(Math.abs(r.w))),h=Math.min(H-y,Math.ceil(Math.abs(r.h)));cropRect=null;cropMode=false;$('cropBtn').textContent='Seleksi area logo dari background';if(w<8||h<8){redraw();return toast('Area seleksi terlalu kecil')}const l=L[sel];if(!l||l.k!=='i'){redraw();return toast('Pilih layer gambar terlebih dahulu')}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(baseC,x,y,w,h,0,0,w,h);l.o=c;l.key=true;l.tint=false;proc(l);lay();ctls();redraw();toast('Area berhasil diekstrak ke '+l.n)}
+cv.onpointerdown=e=>{const p=point(e);cv.setPointerCapture(e.pointerId);if(cropMode){cropStart=p;cropRect={x:p.x,y:p.y,w:0,h:0};redraw();return}drag={p,x:L[sel].x,y:L[sel].y}};
+cv.onpointermove=e=>{if(cropMode&&cropStart){const p=point(e);cropRect={x:cropStart.x,y:cropStart.y,w:p.x-cropStart.x,h:p.y-cropStart.y};redraw();return}if(!drag)return;const p=point(e),l=L[sel];l.x=Math.max(0,Math.min(W,drag.x+p.x-drag.p.x));l.y=Math.max(0,Math.min(H,drag.y+p.y-drag.p.y));$('range-x').value=l.x;$('range-y').value=l.y;$('val-x').textContent=Math.round(l.x);$('val-y').textContent=Math.round(l.y);redraw()};
+cv.onpointerup=()=>{if(cropMode&&cropStart){cropStart=null;finishCrop()}drag=null};cv.onpointercancel=()=>{cropStart=null;drag=null;cropRect=null;redraw()};
+$('cropBtn').onclick=()=>{if(!baseC)return toast('Muat backup IMG atau lakukan backup partisi terlebih dahulu');if(L[sel].k!=='i')return toast('Pilih layer gambar terlebih dahulu');cropMode=!cropMode;cropStart=null;cropRect=null;$('cropBtn').textContent=cropMode?'Batalkan seleksi area':'Seleksi area logo dari background';$('cropHint').textContent=cropMode?'Tarik kotak pada preview untuk mengambil area logo. Background referensi boleh disembunyikan, sumber crop tetap backup asli.':'Pilih layer gambar, lalu seleksi area logo pada preview.';redraw()};
+$('delLayer').onclick=()=>{if(L[sel].k==='i'){L[sel].o=null;L[sel].src=null;lay();ctls();redraw();toast('Isi layer dihapus')}};
+$('bgc').oninput=redraw;$('resetLayout').onclick=()=>{L=DEF();sel=0;cropMode=false;cropRect=null;lay();ctls();redraw();toast('Tata letak direset')};
 
 //ROOT
 const DIR='/sdcard/BootLogoStudio',BY='/dev/block/by-name/';
@@ -138,10 +145,11 @@ async function readFile(f){const s=+(await sh('stat -c %s '+f)).out;if(!s)throw 
 async function writeFile(f,u,prog){let r=await sh(': > '+f);if(r.code)throw Error('Gagal membuat '+f);const e=tr(u);for(let o=0;o<e.length;o+=67500){r=await sh("echo '"+b64s(e.subarray(o,o+67500))+"' | base64 -d >> "+f);if(r.code)throw Error('Gagal menulis '+f);prog&&prog(o/e.length)}r=await sh('truncate -s '+u.length+' '+f);if(r.code)throw Error('truncate gagal')}
 //ENDROOT
 let parts=[],part='',bak={};
-function loadBase(){const i=P.imgs[0]&&P.imgs[0].length===W*H*4?0:P.imgs.findIndex(d=>d.length===W*H*4);if(i<0)return;const d=P.imgs[i],o=new Uint8ClampedArray(W*H*4);
+function loadBase(){const i=P.imgs[0]&&P.imgs[0].length===W*H*4?0:P.imgs.findIndex(d=>d.length===W*H*4);if(i<0)throw Error('Backup tidak memiliki gambar layar penuh 720×1612');const d=P.imgs[i],o=new Uint8ClampedArray(W*H*4);
  for(let k=0;k<W*H;k++){o[k*4]=d[k*4+2];o[k*4+1]=d[k*4+1];o[k*4+2]=d[k*4];o[k*4+3]=255}
- baseC=document.createElement('canvas');baseC.width=W;baseC.height=H;baseC.getContext('2d').putImageData(new ImageData(o,W,H),0,0);baseOn=true;$('bs').checked=true;$('bsw').hidden=false;redraw()}
+ baseC=document.createElement('canvas');baseC.width=W;baseC.height=H;baseC.getContext('2d').putImageData(new ImageData(o,W,H),0,0);baseOn=true;$('bs').checked=true;$('bsw').hidden=false;L=DEF();sel=0;lay();ctls();$('cropBtn').disabled=false;$('delLayer').disabled=false;redraw()}
 $('bs').onchange=e=>{baseOn=e.target.checked;redraw()};
+$('imp').onclick=()=>$('backupFile').click();$('backupFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const u=new Uint8Array(await f.arrayBuffer());P=parse(u);fileName=f.name;loadBase();$('info').innerHTML='<dt>File</dt><dd>'+f.name+'</dd><dt>Sumber</dt><dd>Backup IMG dari penyimpanan</dd><dt>Gambar</dt><dd>'+P.imgs.length+'</dd><dt>Status</dt><dd class="ok">Format berhasil dibaca</dd>';tab('e');toast('Backup IMG berhasil dimuat. Flash tetap memerlukan backup partisi terverifikasi pada sesi ini.')}catch(err){toast('Gagal memuat IMG: '+err.message)}e.target.value=''};
 const pBtn=()=>{const s=$('pt');s.innerHTML='';parts.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===part);b.onclick=()=>{part=n;pBtn()};s.append(b)})};
 (async()=>{const r=await sh('id -u'),ok=r.code===0&&r.out==='0';$('rt').textContent=ok?'Akses root aktif':'Root tidak tersedia. Izinkan akses root untuk aplikasi ini, lalu buka ulang.';if(!ok)return;
  parts=(await sh('ls '+BY+' | grep -E "^logo(_[ab])?$"')).out.split('\n').filter(Boolean);const sl=(await sh('getprop ro.boot.slot_suffix')).out;
@@ -153,7 +161,7 @@ $('bk').onclick=async()=>{const n=part;$('bk').disabled=true;try{
  const m=r.out.split('\n').map(l=>l.split(/\s+/)[0]);if(r.code||m.length<2||m[0]!==m[1])throw Error('Backup gagal atau md5 tidak cocok');
  const u=await readFile(f);P=parse(u);bak[n]=f;const full=P.imgs.filter(d=>d.length===W*H*4).length;
  $('info').innerHTML='<dt>Partisi</dt><dd>'+n+'</dd><dt>Backup</dt><dd>'+f+'</dd><dt>Verifikasi</dt><dd class="ok">md5 cocok dengan partisi</dd><dt>Gambar</dt><dd>'+P.imgs.length+' ('+full+' layar penuh 720×1612)</dd><dt>Sertifikat</dt><dd>'+(tr(P.rest).length?'ada, dipertahankan':'tidak ada')+'</dd>';
- loadBase();tab('e');toast('Backup tersimpan. Logo boot saat ini dimuat ke editor')}catch(e){toast(e.message)}$('bk').disabled=false};
+ loadBase();tab('e');toast('Backup tersimpan. Background asli tersedia sebagai referensi dan bisa dicrop ke layer')}catch(e){toast(e.message)}$('bk').disabled=false};
 async function flash(n,b){if(!R)return;if(!bak[n]){tab('b');return toast('Backup '+n+' dulu sebelum flash')}
  if(!b.dataset.c){b.dataset.c=1;const t=b.textContent;b.textContent='Tekan lagi untuk flash';setTimeout(()=>{delete b.dataset.c;b.textContent=t},4000);return}
  const t='Flash ke '+n;b.disabled=true;delete b.dataset.c;

@@ -145,7 +145,7 @@ function loadBase(){const i=P.imgs[0]&&P.imgs[0].length===W*H*4?0:P.imgs.findInd
  for(let k=0;k<W*H;k++){o[k*4]=d[k*4+2];o[k*4+1]=d[k*4+1];o[k*4+2]=d[k*4];o[k*4+3]=255}
  const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(o,W,H),0,0);L=[{k:'i',n:'Logo saat ini',x:360,y:806,s:720,src:c,o:c,key:false,tint:false,tc:'#ffffff'}];sel=0;lay();ctls();redraw()}
 
-$('imp').onclick=()=>$('backupFile').click();$('backupFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const u=new Uint8Array(await f.arrayBuffer());P=parse(u);fileName=f.name;loadBase();$('info').innerHTML='<dt>File</dt><dd>'+f.name+'</dd><dt>Sumber</dt><dd>Backup IMG dari penyimpanan</dd><dt>Gambar</dt><dd>'+P.imgs.length+'</dd><dt>Status</dt><dd class="ok">Format berhasil dibaca</dd>';tab('e');toast('Backup IMG berhasil dimuat. Flash tetap memerlukan backup partisi terverifikasi pada sesi ini.')}catch(err){toast('Gagal memuat IMG: '+err.message)}e.target.value=''};
+$('imp').onclick=()=>$('backupFile').click();$('backupFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const u=new Uint8Array(await f.arrayBuffer());P=parse(u);fileName=f.name;loadBase();$('info').innerHTML='<dt>File</dt><dd>'+f.name+'</dd><dt>Sumber</dt><dd>Backup IMG dari penyimpanan</dd><dt>Gambar</dt><dd>'+P.imgs.length+'</dd><dt>Status</dt><dd class="ok">Format berhasil dibaca</dd>';tab('e');toast('Backup IMG berhasil dimuat.')}catch(err){toast('Gagal memuat IMG: '+err.message)}e.target.value=''};
 const pBtn=()=>{const s=$('pt');s.innerHTML='';parts.forEach(n=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===part);b.onclick=()=>{part=n;pBtn()};s.append(b)})};
 (async()=>{const r=await sh('id -u'),ok=r.code===0&&r.out==='0';$('rt').textContent=ok?'Akses root aktif':'Root tidak tersedia. Izinkan akses root untuk aplikasi ini, lalu buka ulang.';if(!ok)return;
  parts=(await sh('ls '+BY+' | grep -E "^logo(_[ab])?$"')).out.split('\n').filter(Boolean);const sl=(await sh('getprop ro.boot.slot_suffix')).out;
@@ -157,7 +157,7 @@ $('bk').onclick=async()=>{const n=part;$('bk').disabled=true;try{
  const m=r.out.split('\n').map(l=>l.split(/\s+/)[0]);if(r.code||m.length<2||m[0]!==m[1])throw Error('Backup gagal atau md5 tidak cocok');
  const u=await readFile(f);P=parse(u);bak[n]=f;const full=P.imgs.filter(d=>d.length===W*H*4).length;
  $('info').innerHTML='<dt>Partisi</dt><dd>'+n+'</dd><dt>Backup</dt><dd>'+f+'</dd><dt>Verifikasi</dt><dd class="ok">md5 cocok dengan partisi</dd><dt>Gambar</dt><dd>'+P.imgs.length+' ('+full+' layar penuh 720×1612)</dd><dt>Sertifikat</dt><dd>'+(tr(P.rest).length?'ada, dipertahankan':'tidak ada')+'</dd>';
- loadBase();tab('e');toast('Backup tersimpan. Background asli tersedia sebagai referensi dan bisa dicrop ke layer')}catch(e){toast(e.message)}$('bk').disabled=false};
+ loadBase();tab('e');toast('Backup tersimpan dan desain saat ini dimuat sebagai layer')}catch(e){toast(e.message)}$('bk').disabled=false};
 $('rp').onclick=()=>{if(!P){tab('b');return toast('Muat logo.img dulu')}
  const idx=[...new Set($('ix').value.split(/[ ,]+/).filter(Boolean).map(Number))];
  if(!idx.length||idx.some(i=>!Number.isInteger(i)||!P.imgs[i]||P.imgs[i].length!==W*H*4))return toast('Indeks harus gambar layar penuh 720×1612');

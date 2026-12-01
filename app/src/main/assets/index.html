@@ -164,7 +164,7 @@ function prep(){const{comps,bg}=split();L.unshift({k:'b',n:'Dasar (gambar utuh)'
   L.push({k:'i',n:'Objek '+(i+1),x:c.x0+w/2,y:c.y0+h/2,s:w,src:k,c0:k,o:null,key:false,tn:false,tc:'#ffffff'})});
  if(!comps.length)L[0].v=true;$('bgc').value='#'+bg.map(v=>v.toString(16).padStart(2,'0')).join('');
  sel=Math.max(0,L.findIndex(l=>l.n==='Objek 1'));lay();ctls();redraw()}
-$('bgc').oninput=redraw;$('rs').onclick=()=>{L=DEF();sel=0;if(baseC)prep();else{lay();ctls();redraw()}toast('Tata letak direset')};
+$('bgc').oninput=redraw;$('rs').onclick=()=>{L=DEF();sel=0;lay();ctls();redraw();toast('Tata letak direset')};
 
 //ROOT
 const DIR='/sdcard/BootLogoStudio',BY='/dev/block/by-name/';

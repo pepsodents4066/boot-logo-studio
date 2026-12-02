@@ -7,6 +7,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Set versi aplikasi (0.0.<nomor run>, naik otomatis tiap commit)
+        run: |
+          VERSION="0.0.${{ github.run_number }}"
+          sed -i "s/__APP_VERSION__/${VERSION}/g" app/src/main/assets/index.html
+          echo "APP_VERSION=${VERSION}" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -20,5 +25,5 @@ jobs:
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: BootLogoStudio-apk
+          name: BootLogoStudioV${{ github.run_number }}-apk
           path: app/build/outputs/apk/debug/*.apk
